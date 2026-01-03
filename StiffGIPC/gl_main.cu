@@ -847,10 +847,35 @@ void set_case2()
 void set_case3()
 {
 
-    gipc::SimpleSceneImporter importer{assets_dir + "scene/json/wrecking-ball-simple.json",
-                                       assets_dir + "tetMesh/wrecking-ball-mesh/",
-                                       gipc::BodyType::ABD};
-    importer.import_scene(tetMesh);
+    // gipc::SimpleSceneImporter importer{assets_dir + "scene/json/wrecking-ball-simple.json",
+    //                                    assets_dir + "tetMesh/wrecking-ball-mesh/",
+    //                                    gipc::BodyType::ABD};
+    // importer.import_scene(tetMesh);
+
+
+    ipc.pcg_threshold           = 1e-3;
+    ipc.relative_dhat           = 5e-4;
+    ipc.Newton_solver_threshold = 1e-2;
+
+    gipc::SimpleSceneImporter importer;
+    double                    scale           = 0.1;
+    double3                   position_offset = make_double3(0, 0.0, 0);
+    Eigen::Matrix4d           transform       = Eigen::Matrix4d::Identity();
+    transform.block<3, 3>(0, 0) = Eigen::Matrix3d::Identity() * scale;
+    transform.block<3, 1>(0, 3) =
+        -Eigen::Vector3d(position_offset.x, position_offset.y, position_offset.z);
+
+    double Youngth_Modulus = 2.5e5;
+    // dragon_50k is good, dragon_70k is bad.
+    string mesh0_path      = assets_dir + "tetMesh/dragon_70k.1.msh";
+    importer.load_geometry(tetMesh,
+                           3,
+                           gipc::BodyType::FEM,
+                           transform,
+                           Youngth_Modulus,
+                           mesh0_path,
+                           ipc.pcg_data.P_type);
+
 }
 
 void set_case4()

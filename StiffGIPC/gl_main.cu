@@ -65,7 +65,7 @@ float yRotLength    = 0.0f;
 float window_width  = 1000;
 float window_height = 1000;
 int   s_dimention   = 3;
-bool  saveSurface   = false;
+bool  saveSurface   = true;
 bool  change        = false;
 bool  screenshot    = false;
 

@@ -852,29 +852,41 @@ void set_case3()
     //                                    gipc::BodyType::ABD};
     // importer.import_scene(tetMesh);
 
-
-    ipc.pcg_threshold           = 1e-3;
-    ipc.relative_dhat           = 5e-4;
-    ipc.Newton_solver_threshold = 1e-2;
+    ipc.IPC_dt        = 1.0 / 60.0;
+    ipc.relative_dhat = 1e-3;
+    ipc.animation     = true;
 
     gipc::SimpleSceneImporter importer;
-    double                    scale           = 0.1;
-    double3                   position_offset = make_double3(0, 0.0, 0);
-    Eigen::Matrix4d           transform       = Eigen::Matrix4d::Identity();
-    transform.block<3, 3>(0, 0) = Eigen::Matrix3d::Identity() * scale;
-    transform.block<3, 1>(0, 3) =
-        -Eigen::Vector3d(position_offset.x, position_offset.y, position_offset.z);
+    Eigen::Affine3d           t = Eigen::Affine3d::Identity();
 
-    double Youngth_Modulus = 2.5e5;
-    // dragon_50k is good, dragon_70k is bad.
-    string mesh0_path      = assets_dir + "tetMesh/dragon_70k.1.msh";
+    // Object 1: Grasping geometry (Motor)
+    t.translate(Eigen::Vector3d(0, 0, 0));
+    std::string mesh1_path = assets_dir + "triMesh/obj_merged_most_simp/allgeo_0001.obj";
+
     importer.load_geometry(tetMesh,
-                           3,
+                           2,
                            gipc::BodyType::FEM,
-                           transform,
-                           Youngth_Modulus,
-                           mesh0_path,
-                           ipc.pcg_data.P_type);
+                           t.matrix(),
+                           1e6,
+                           mesh1_path,
+                           0,
+                            BodyBoundaryType::Motor);
+
+    tetMesh.load_animation(mesh1_path, 1, make_double3(0, 0, 0));
+
+
+    // Object 2:  garment
+    t = Eigen::Affine3d::Identity();
+    t.translate(Eigen::Vector3d(-0.95, 0.1, -0.7));
+    std::string mesh2_path = assets_dir + "triMesh/garment.obj";
+
+    importer.load_geometry(tetMesh,
+                           2,
+                           gipc::BodyType::FEM,
+                           t.matrix(),
+                           1e6,
+                           mesh2_path,
+                           0);
 
 }
 
@@ -1276,12 +1288,30 @@ void display(void)
 
     ipc.IPC_Solver(d_tetMesh);
 
+    // if(ipc.animation && true)
+    // {
+    //     std::string filename =
+    //         "triMesh/body4/postcvpr_big_body_" + std::to_string(frameId + 1) + ".obj";
+    //     frameId++;
+    //     tetMesh.load_animation(filename, 1, make_double3(-1, -0.5, -0.5));
+    //     CUDA_SAFE_CALL(cudaMemcpy(d_tetMesh.targetVert,
+    //                               tetMesh.targetPos.data(),
+    //                               tetMesh.softNum * sizeof(double3),
+    //                               cudaMemcpyHostToDevice));
+    // }
+
+
     if(ipc.animation && true)
     {
-        std::string filename =
-            "triMesh/body4/postcvpr_big_body_" + std::to_string(frameId + 1) + ".obj";
-        frameId++;
-        tetMesh.load_animation(filename, 1, make_double3(-1, -0.5, -0.5));
+        std::ostringstream oss;
+        oss << setw(4) << setfill('0') << frameId;
+        string frameID_str = oss.str();
+        std::string filename = assets_dir + "triMesh/obj_merged_most_simp/allgeo_" + frameID_str + ".obj";
+        // std::string filename = assets_dir + "triMesh/obj_merged_most_simp/allgeo_0001.obj";
+        tetMesh.load_animation(
+            filename, 1, make_double3(0, 0, 0)
+        );
+
         CUDA_SAFE_CALL(cudaMemcpy(d_tetMesh.targetVert,
                                   tetMesh.targetPos.data(),
                                   tetMesh.softNum * sizeof(double3),
